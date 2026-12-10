@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>風景で国当て ― 写真から国名を見ぬく地理入門</title>
+<style>
+:root{
+  --bg:#ffffff; --ink:#2a2a2a; --sub:#666; --line:#e3e3e3; --pale:#f5f6f4;
+  --main:#2f6b55; --main-pale:#e6f0ec; --accent:#c0623a; --accent-pale:#f8ebe4;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Helvetica Neue","Segoe UI","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  line-height:1.7;font-size:16px}
+.wrap{max-width:760px;margin:0 auto;padding:20px 18px 56px}
+h1{font-size:1.5rem;line-height:1.35;margin:8px 0 4px}
+.lead{color:var(--sub);margin:0 0 20px;font-size:.95rem}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-block;border:0;border-radius:8px;padding:12px 20px;background:var(--main);color:#fff;font-weight:700}
+.btn.ghost{background:var(--pale);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* はじめの画面 */
+.section-label{font-weight:700;margin:22px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 16px;min-height:44px;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.howto{background:var(--pale);border-radius:10px;padding:14px 18px;margin:24px 0;font-size:.92rem}
+.howto ol{margin:4px 0 0;padding-left:1.4em}
+.start-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px}
+.small{font-size:.875rem;color:var(--sub)}
+
+/* 出題 */
+.bar{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-size:.9rem;color:var(--sub)}
+.bar b{color:var(--ink);font-size:1.05rem}
+.progress{height:4px;background:var(--line);border-radius:2px;margin-bottom:14px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--main);width:0}
+.photo{position:relative;background:var(--pale);border-radius:10px;overflow:hidden;aspect-ratio:4/3}
+.photo img{width:100%;height:100%;object-fit:contain;display:block;cursor:zoom-in}
+.credit{font-size:.875rem;color:var(--sub);margin:4px 0 0;line-height:1.5}
+.credit a{color:var(--sub);display:inline-flex;align-items:center;min-height:44px}
+.q{font-weight:700;font-size:1.1rem;margin:16px 0 10px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{border:2px solid var(--line);background:#fff;border-radius:10px;padding:14px 10px;font-size:1.05rem;font-weight:700;color:var(--ink);text-align:left;display:flex;gap:8px;align-items:center}
+.choice .mark{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--pale);display:inline-flex;align-items:center;justify-content:center;font-size:.875rem}
+.choice.correct{border-color:var(--main);background:var(--main-pale)}
+.choice.correct .mark{background:var(--main);color:#fff}
+.choice.wrong{border-color:var(--accent);background:var(--accent-pale)}
+.choice.wrong .mark{background:var(--accent);color:#fff}
+.choice:disabled{cursor:default}
+
+/* 学習ガイド */
+.result{margin:18px 0 6px;font-size:1.25rem;font-weight:700}
+.result.ok{color:var(--main)} .result.ng{color:var(--accent)}
+.guide{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.guide h2{font-size:1.35rem;margin:10px 0 2px}
+.guide .region{color:var(--sub);font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--pale);border-radius:10px;padding:10px 12px;line-height:1.5}
+.stat .k{font-size:.875rem;color:var(--sub)}
+.stat .v{font-size:1.25rem;font-weight:700;line-height:1.3}
+.stat .v small{font-size:.875rem;font-weight:400}
+.stat .cmp{font-size:.875rem;color:var(--sub)}
+.g-h{font-weight:700;color:var(--main);margin:18px 0 2px}
+.g-p{margin:0}
+.points{margin:4px 0 0;padding-left:1.2em}
+.points li{margin-bottom:4px}
+.tell{background:var(--accent-pale);border-radius:10px;padding:12px 16px;margin:18px 0}
+.tell b{color:var(--accent)}
+.map{margin-top:8px;border-radius:10px;overflow:hidden;background:var(--pale);aspect-ratio:4/3}
+.map iframe{width:100%;height:100%;border:0;display:block}
+.maptoggle{margin:6px 0 8px}
+.maptoggle .chip{font-size:.9rem;padding:4px 14px}
+.maplinks{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;margin-top:6px}
+.maplinks a{color:var(--main);display:inline-flex;align-items:center;min-height:44px}
+.next-row{display:flex;justify-content:flex-end;margin:24px 0 0;position:sticky;bottom:12px}
+.next-row .btn{box-shadow:0 2px 8px rgba(0,0,0,.15)}
+
+/* 結果 */
+.score{font-size:3rem;font-weight:700;line-height:1.2;margin:8px 0}
+.score small{font-size:1.1rem;font-weight:400;color:var(--sub)}
+.review{list-style:none;padding:0;margin:12px 0}
+.review li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.review img{width:72px;height:54px;object-fit:cover;border-radius:6px;flex:none}
+.review .ok{color:var(--main);font-weight:700}
+.review .ng{color:var(--accent);font-weight:700}
+.review button{min-height:44px;margin-left:auto;white-space:nowrap;flex:none;border:0;background:none;color:var(--main);text-decoration:underline;font-size:.88rem}
+
+/* 拡大 */
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out}
+.zoom.on{display:flex}
+.zoom img{max-width:100%;max-height:100%}
+footer{margin-top:40px;font-size:.875rem;color:var(--sub);line-height:1.6}
+[hidden]{display:none!important}
+@media (max-width:480px){
+  h1{font-size:1.3rem}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:last-child{grid-column:span 2}
+  .choice{font-size:1rem;padding:12px 8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- はじめの画面 -->
+<section id="home">
+  <h1>風景で国当て</h1>
+  <p class="lead">世界の風景や建物の写真を1枚見て、どの国かを4つから選ぶ地理の入門です。答えたあとに、その国の人口・気候・特色をまとめた学習ガイドが出ます。</p>
+
+  <div class="section-label">地域</div>
+  <div class="chips" id="regionChips"></div>
+
+  <div class="section-label">問題数</div>
+  <div class="chips" id="countChips"></div>
+
+  <div class="howto">
+    <b>見るポイント</b>
+    <ol>
+      <li>地形：山・平野・砂漠・氷河・海岸の形</li>
+      <li>気候と植生：木の種類、緑の濃さ、乾いているか</li>
+      <li>建物：宗教（寺院・モスク・聖堂）、材料（石・れんが・泥）</li>
+    </ol>
+  </div>
+
+  <div class="start-row">
+    <button class="btn" id="startBtn">はじめる</button>
+    <span class="small" id="poolInfo"></span>
+  </div>
+</section>
+
+<!-- 出題と学習ガイド -->
+<section id="quiz" hidden>
+  <div class="bar"><span>第 <b id="qNo"></b> 問 ／ <span id="qTotal"></span></span><span>正解 <b id="qScore">0</b></span></div>
+  <div class="progress"><i id="prog"></i></div>
+  <div class="photo"><img id="qImg" alt="出題の写真"></div>
+  <p class="credit">写真の作者とライセンスは、答えたあとに表示します。写真を押すと大きく見られます。</p>
+  <p class="q">この写真の国はどこでしょう？</p>
+  <div class="choices" id="choices"></div>
+
+  <div id="guideBox" hidden>
+    <p class="result" id="resultMsg"></p>
+    <article class="guide" id="guide"></article>
+    <div class="next-row"><button class="btn" id="nextBtn">次の問題へ</button></div>
+  </div>
+</section>
+
+<!-- 結果 -->
+<section id="done" hidden>
+  <h1>結果</h1>
+  <p class="score" id="finalScore"></p>
+  <div class="start-row">
+    <button class="btn" id="retryWrong">まちがえた国だけもう一度</button>
+    <button class="btn ghost" id="toHome">はじめの画面へ</button>
+  </div>
+  <p class="section-label">ふりかえり（国名を押すと学習ガイドを見られます）</p>
+  <ul class="review" id="review"></ul>
+</section>
+
+<!-- 学習ガイドだけを見る（結果画面から） -->
+<section id="peek" hidden>
+  <article class="guide" id="peekGuide"></article>
+  <div class="next-row"><button class="btn" id="backDone">結果にもどる</button></div>
+</section>
+
+<footer>
+  人口は国連 World Population Prospects 2024 による2024年の推計、面積は国連統計による概数です（日本は人口1億2,400万人・面積37.8万km²として比べています）。気候はケッペンの気候区分の記号で示しています。<br>
+  写真は Wikimedia Commons の自由ライセンスの画像を使っています（作者とライセンスは各問の学習ガイドに表示）。地図は Google マップです。
+</footer>
+</div>
+
+<div class="zoom" id="zoom"><img id="zoomImg" alt=""></div>
+
+<script src="data.js"></script>
+<script>
+const ALL = window.COUNTRIES;
+const REGIONS = ["すべて","アジア","アフリカ","ヨーロッパ","南北アメリカ","オセアニア"];
+const REGION_OF = r => r.includes("アジア") ? "アジア" : r.includes("アメリカ") ? "南北アメリカ" : r;
+const COUNTS = [10, 20, "全部"];
+const JP = {pop:12400, area:37.8};
+let region = "すべて", count = 10;
+let deck = [], idx = 0, score = 0, log = [];
+
+const $ = id => document.getElementById(id);
+const show = id => ["home","quiz","done","peek"].forEach(s => $(s).hidden = s !== id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+
+function pool(){ return region === "すべて" ? ALL : ALL.filter(c => REGION_OF(c.region) === region); }
+
+function chips(el, items, get, set){
+  el.innerHTML = "";
+  items.forEach(v => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = typeof v === "number" ? v + "問" : v;
+    b.setAttribute("aria-pressed", get() === v);
+    b.onclick = () => { set(v); chips(el, items, get, set); info(); };
+    el.appendChild(b);
+  });
+}
+function info(){ const n = pool().length; $("poolInfo").textContent = `この地域の国：${n}か国`; }
+
+chips($("regionChips"), REGIONS, () => region, v => region = v);
+chips($("countChips"), COUNTS, () => count, v => count = v);
+info();
+
+function start(list){
+  deck = list; idx = 0; score = 0; log = [];
+  show("quiz"); ask();
+}
+$("startBtn").onclick = () => {
+  const p = shuffle(pool());
+  start(count === "全部" ? p : p.slice(0, Math.min(count, p.length)));
+};
+
+function credit(c){
+  const cr = c.credit;
+  const lic = cr.lurl ? `<a href="${esc(cr.lurl)}" target="_blank" rel="noopener">${esc(cr.license)}</a>` : esc(cr.license);
+  return `写真：${esc(cr.artist)} ／ ${lic} ／ <a href="${esc(cr.page)}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
+}
+
+function ask(){
+  const c = deck[idx];
+  $("qNo").textContent = idx + 1; $("qTotal").textContent = deck.length + "問";
+  $("qScore").textContent = score;
+  $("prog").style.width = (idx / deck.length * 100) + "%";
+  $("qImg").src = "img/" + c.img + ".jpg";
+  $("guideBox").hidden = true;
+  const box = $("choices"); box.innerHTML = "";
+  shuffle([c.name, ...c.opts]).forEach((name, i) => {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.innerHTML = `<span class="mark">${"ABCD"[i]}</span><span>${esc(name)}</span>`;
+    b.dataset.name = name;
+    b.onclick = () => answer(name);
+    box.appendChild(b);
+  });
+  window.scrollTo({top:0});
+  // 次の写真を先に読み込んでおく
+  if (deck[idx + 1]) new Image().src = "img/" + deck[idx + 1].img + ".jpg";
+}
+
+function answer(name){
+  const c = deck[idx], ok = name === c.name;
+  if (ok) score++;
+  log.push({c, ok, picked:name});
+  [...$("choices").children].forEach(b => {
+    b.disabled = true;
+    if (b.dataset.name === c.name) { b.classList.add("correct"); b.querySelector(".mark").textContent = "○"; }
+    else if (b.dataset.name === name) { b.classList.add("wrong"); b.querySelector(".mark").textContent = "×"; }
+  });
+  $("qScore").textContent = score;
+  $("resultMsg").className = "result " + (ok ? "ok" : "ng");
+  $("resultMsg").textContent = ok ? "正解！" : `ざんねん。正解は「${c.name}」`;
+  $("guide").innerHTML = guideHTML(c);
+  $("guideBox").hidden = false;
+  $("nextBtn").textContent = idx + 1 < deck.length ? "次の問題へ" : "結果を見る";
+  $("guideBox").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function fmtPop(man){
+  if (man >= 10000) { const oku = Math.floor(man / 10000), r = Math.round(man % 10000 / 10) * 10; return `${oku}億${r ? r.toLocaleString() + "万" : ""}`; }
+  return man.toLocaleString() + "万";
+}
+function ratio(x, base){
+  const r = x / base;
+  if (r >= 0.95 && r <= 1.05) return "日本とほぼ同じ";
+  if (r >= 10) return `日本の約${Math.round(r)}倍`;
+  if (r >= 1) return `日本の約${r.toFixed(1)}倍`;
+  if (r >= 0.1) return `日本の約${Math.round(r * 10) / 10}倍`;
+  return `日本の約${Math.max(1, Math.round(r * 100))}%`;
+}
+function guideHTML(c){
+  const area = c.area < 1 ? `${Math.round(c.area * 10000).toLocaleString()}<small>km²</small>` : `${c.area.toLocaleString()}<small>万km²</small>`;
+  const mapSrc = z => `https://maps.google.com/maps?ll=${c.lat},${c.lon}&q=${c.lat},${c.lon}&t=k&z=${z}&hl=ja&output=embed`;
+  const gmaps = `https://www.google.com/maps/@?api=1&map_action=map&center=${c.lat},${c.lon}&zoom=${c.z}&basemap=satellite`;
+  const earth = `https://earth.google.com/web/@${c.lat},${c.lon},800a,4000d,35y,0h,60t,0r`;
+  return `
+    <h2>${esc(c.name)}</h2>
+    <div class="region">${esc(c.region)} ／ 首都：${esc(c.capital)}</div>
+    <div class="stats">
+      <div class="stat"><div class="k">人口（2024年）</div><div class="v">${fmtPop(c.pop)}<small>人</small></div><div class="cmp">${ratio(c.pop, JP.pop)}</div></div>
+      <div class="stat"><div class="k">面積</div><div class="v">${area}</div><div class="cmp">${ratio(c.area, JP.area)}</div></div>
+      <div class="stat"><div class="k">人口密度</div><div class="v">${Math.round(c.pop * 10000 / (c.area * 10000)).toLocaleString()}<small>人/km²</small></div><div class="cmp">日本は約328人/km²</div></div>
+    </div>
+    <p class="g-h">この写真</p><p class="g-p">${esc(c.photo)}</p><p class="credit">${credit(c)}</p>
+    <div class="tell"><b>見分けのコツ</b>　${esc(c.tell)}</div>
+    <p class="g-h">気候</p><p class="g-p">${esc(c.climate)}</p>
+    <p class="g-h">言語・宗教</p><p class="g-p">${esc(c.lang)}。${esc(c.rel)}。</p>
+    <p class="g-h">産業</p><p class="g-p">${esc(c.ind)}</p>
+    <p class="g-h">入試で問われるポイント</p>
+    <ul class="points">${c.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+    <p class="g-h">上空から見る</p>
+    <div class="chips maptoggle"><button class="chip" aria-pressed="true" data-src="${mapSrc(c.z)}">写真の場所</button><button class="chip" aria-pressed="false" data-src="${mapSrc(4)}">国の中のどこか</button></div>
+    <div class="map"><iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="${esc(c.name)}の航空写真" src="${mapSrc(c.z)}"></iframe></div>
+    <div class="maplinks"><a href="${gmaps}" target="_blank" rel="noopener">Google マップで大きく見る</a><a href="${earth}" target="_blank" rel="noopener">Google Earth で見る</a></div>`;
+}
+
+$("nextBtn").onclick = () => { idx++; idx < deck.length ? ask() : finish(); };
+
+function finish(){
+  show("done");
+  $("finalScore").innerHTML = `${score}<small> ／ ${deck.length}問</small>`;
+  $("retryWrong").hidden = !log.some(l => !l.ok);
+  $("review").innerHTML = log.map((l, i) => `
+    <li><img src="img/${l.c.img}.jpg" alt=""><span class="${l.ok ? "ok" : "ng"}">${l.ok ? "○" : "×"}</span>
+    <span>${esc(l.c.name)}${l.ok ? "" : `<br><span class="small">あなたの答え：${esc(l.picked)}</span>`}</span>
+    <button data-i="${i}">学習ガイド</button></li>`).join("");
+  [...$("review").querySelectorAll("button")].forEach(b => b.onclick = () => {
+    $("peekGuide").innerHTML = guideHTML(log[b.dataset.i].c); show("peek"); window.scrollTo({top:0});
+  });
+  window.scrollTo({top:0});
+}
+$("retryWrong").onclick = () => start(shuffle(log.filter(l => !l.ok).map(l => l.c)));
+$("toHome").onclick = () => { show("home"); window.scrollTo({top:0}); };
+$("backDone").onclick = () => { show("done"); window.scrollTo({top:0}); };
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".maptoggle .chip"); if (!b) return;
+  const box = b.parentElement;
+  [...box.children].forEach(x => x.setAttribute("aria-pressed", x === b));
+  box.nextElementSibling.querySelector("iframe").src = b.dataset.src;
+});
+$("qImg").onclick = () => { $("zoomImg").src = $("qImg").src; $("zoom").classList.add("on"); };
+$("zoom").onclick = () => $("zoom").classList.remove("on");
+</script>
+</body>
+</html>
